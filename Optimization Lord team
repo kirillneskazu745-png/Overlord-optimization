@@ -1,0 +1,135 @@
+local ScreenGui = Instance.new("ScreenGui", game:GetService("CoreGui"))
+
+-- КНОПКА ДЛЯ ТЕЛЕФОНОВ (ОТКРЫТЬ/ЗАКРЫТЬ)
+local OpenBtn = Instance.new("TextButton", ScreenGui)
+OpenBtn.Size = UDim2.new(0, 50, 0, 50)
+OpenBtn.Position = UDim2.new(0, 10, 0.5, -25)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+OpenBtn.Text = "MENU"
+OpenBtn.TextColor3 = Color3.new(1, 1, 1)
+OpenBtn.ZIndex = 10
+local Corner = Instance.new("UICorner", OpenBtn)
+Corner.CornerRadius = UDim.new(1, 0)
+
+-- ГЛАВНОЕ ОКНО
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 250, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -125, 0.5, -175)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.Visible = true
+MainFrame.Active = true
+MainFrame.Draggable = true -- Можно двигать пальцем
+
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Text = "OVERLORD OPTIMIZATION"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+
+-- Логика кнопки переключения
+OpenBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+local function createToggle(text, pos, callback)
+    local btn = Instance.new("TextButton", MainFrame)
+    btn.Size = UDim2.new(0, 230, 0, 35)
+    btn.Position = UDim2.new(0, 10, 0, pos)
+    btn.Text = text
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    local state = false
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        btn.BackgroundColor3 = state and Color3.fromRGB(0, 180, 0) or Color3.fromRGB(40, 40, 40)
+        callback(state)
+    end)
+    return btn
+end
+
+-- 1. РАСТЯГ (FOV)
+local FOVInput = Instance.new("TextBox", MainFrame)
+FOVInput.Size = UDim2.new(0, 230, 0, 35)
+FOVInput.Position = UDim2.new(0, 10, 0, 50)
+FOVInput.PlaceholderText = "Растяг (FOV): введи число"
+FOVInput.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+FOVInput.TextColor3 = Color3.new(1, 1, 1)
+FOVInput.FocusLost:Connect(function()
+    local val = tonumber(FOVInput.Text)
+    if val then game.Workspace.CurrentCamera.FieldOfView = val end
+end)
+
+-- 2. КУБЫ ESP (30-50 ШТ)
+local espEnabled = false
+createToggle("RGB Cubes ESP", 95, function(state)
+    espEnabled = state
+    if not state then
+        for _, v in pairs(game.Workspace:GetDescendants()) do
+            if v.Name == "OverlordCube" or v.Name == "CubeFolder" then v:Destroy() end
+        end
+    else
+        task.spawn(function()
+            while espEnabled do
+                for _, p in pairs(game.Players:GetPlayers()) do
+                    if p ~= game.Players.LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        local folder = p.Character:FindFirstChild("CubeFolder") or Instance.new("Folder", p.Character)
+                        folder.Name = "CubeFolder"
+                        if #folder:GetChildren() < 40 then
+                            for i = 1, 40 do
+                                local c = Instance.new("Part", folder)
+                                c.Name = "OverlordCube"
+                                c.Size = Vector3.new(0.4, 0.4, 0.4)
+                                c.Anchored = true
+                                c.CanCollide = false
+                                c.Material = Enum.Material.Neon
+                                local h = Instance.new("Highlight", c)
+                                h.OutlineTransparency = 1
+                                h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                            end
+                        end
+                        for i, c in ipairs(folder:GetChildren()) do
+                            local t = tick() + i
+                            c.CFrame = p.Character.HumanoidRootPart.CFrame * CFrame.new(math.cos(t)*4, math.sin(t*0.5)*3, math.sin(t)*4)
+                            c.Color = Color3.fromHSV(tick()%5/5, 1, 1)
+                            if c:FindFirstChild("Highlight") then c.Highlight.FillColor = c.Color end
+                        end
+                    end
+                end
+                task.wait()
+            end
+        end)
+    end
+end)
+
+-- 3. FOV CIRCLE (КРУГ В ЦЕНТРЕ)
+local circle = Instance.new("Frame", ScreenGui)
+circle.Size = UDim2.new(0, 100, 0, 100)
+circle.Position = UDim2.new(0.5, -50, 0.5, -50)
+circle.BackgroundTransparency = 1
+circle.Visible = false
+local uiStroke = Instance.new("UIStroke", circle)
+uiStroke.Color = Color3.new(1, 1, 1)
+uiStroke.Thickness = 2
+Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
+
+createToggle("FOV Circle", 140, function(state)
+    circle.Visible = state
+end)
+
+-- 4. FPS BOOST
+createToggle("FPS BOOST", 185, function(state)
+    if state then
+        for _, v in pairs(game:GetDescendants()) do
+            if v:IsA("BasePart") then v.Material = Enum.Material.SmoothPlastic end
+            if v:IsA("Decal") or v:IsA("Texture") then v.Transparency = 1 end
+        end
+        game.Lighting.GlobalShadows = false
+    else
+        game.Lighting.GlobalShadows = true
+    end
+end)
+
+-- ЗАКРЫТЬ СКРИПТ ПОЛНОСТЬЮ
+createToggle("Destroy Script", 300, function()
+    ScreenGui:Destroy()
+end)
